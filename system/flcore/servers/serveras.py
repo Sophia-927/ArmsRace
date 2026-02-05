@@ -2,7 +2,7 @@ import time
 import copy
 import numpy as np
 from flcore.clients.clientas import clientAS
-from flcore.clients.clientcdtt import clientCDTT  
+from flcore.clients.clientarms import clientCDTT  
 from flcore.servers.serverbase import Server
 
 
