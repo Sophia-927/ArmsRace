@@ -48,9 +48,8 @@ def run(args):
 
         # Generate args.model
         if model_str == "ResNet18":
-            # 使用你自己定义的 resnet18 而不是 torchvision 的，因为你的版本支持 has_bn 等参数
             raw_model = resnet18(num_classes=args.num_classes).to(args.device)
-            args.model = FedAS_ResNet(raw_model) # <--- 使用包装器提取 .base 和 .fc
+            args.model = FedAS_ResNet(raw_model) 
             
             # args.model = torchvision.models.resnet18(pretrained=True).to(args.device)
             # feature_dim = list(args.model.fc.parameters())[0].shape[1]
@@ -101,21 +100,15 @@ def run(args):
             server = FedALA(args, i)
 
         elif args.algorithm == 'FedAS':
-            # FedAS 需要将模型拆分为 base 和 head
-            # 如果使用了 FedAS_ResNet，它已经有了 .base 和 .fc
-            # 我们只需要把 .fc 赋值给 args.head 即可
             if hasattr(args.model, 'fc'):
                 args.head = copy.deepcopy(args.model.fc)
                 args.model.fc = nn.Identity()
             else:
-                # 兼容非 ResNet 模型
                 args.head = copy.deepcopy(args.model.fc)
                 args.model.fc = nn.Identity()
             
-            # 注意：BaseHeadSplit 是框架自带的，用来统一 forward 逻辑
             args.model = BaseHeadSplit(args.model, args.head)
             
-            # 这里的 FedAS 内部会根据 args.num_malicious_clients 注入攻击者
             server = FedAS(args, i)
             
         else:
@@ -197,18 +190,20 @@ if __name__ == "__main__":
                         help="The threthold for droping slow clients")
     
     parser.add_argument('-nmc', "--num_malicious_clients", type=int, default=4,
-                        help="恶意客户端（攻击者）的数量")
+                        help="Number of malicious clients (attackers)")
     parser.add_argument('-tl', "--target_label", type=int, default=0,
-                        help="后门攻击的目标类别")
+                        help="Target label for backdoor attack")
     parser.add_argument('-pr', "--poison_ratio", type=float, default=0.5,
-                        help="恶意客户端本地训练集中中毒样本的比例")
+                        help="Ratio of poisoned samples in the local training set of malicious clients")
     parser.add_argument('-la', "--lam_alignment", type=float, default=10.0,
-                        help="CDTT 攻击中特征对齐损失的权重 (lambda)")
+                        help="Weight (lambda) of feature alignment loss in CDTT attack")
     parser.add_argument('-atg_lr', "--adtg_learning_rate", type=float, default=0.001,
-                        help="触发器生成器(Generator)的更新步长")
+                        help="Learning rate for the trigger generator (Generator)")
     parser.add_argument('-trs', "--trigger_size", type=int, default=3,
-                        help="触发器的大小 (例如 3x3)")
-
+                        help="Size of the trigger (e.g., 3x3)")
+  
+    parser.add_argument('-ab', "--auto_break", type=bool, default=False)
+    parser.add_argument('-tc', "--top_cnt", type=int, default=10)
 
 
     # FedProx 

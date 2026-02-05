@@ -173,33 +173,24 @@ class Client(object):
             item_path = self.save_folder_name
         return torch.load(os.path.join(item_path, "client_" + str(self.id) + "_" + item_name + ".pt"))
     
-    # system/flcore/clients/clientbase.py (或者单独写在 clientCDTT 里)
 
     def test_backdoor(self):
         self.model.eval()
         test_acc = 0
         test_num = 0
         
-        # 加载测试数据
         test_loader = self.load_test_data()
         
-        # 这里的 test_loader 是干净的测试数据
         with torch.no_grad():
             for x, y in test_loader:
                 x, y = x.to(self.device), y.to(self.device)
                 
-                # --- 关键：给所有测试样本加上触发器 ---
-                # 如果你有 generator，使用 generator(x)
-                # 如果是固定触发器，手动叠加遮罩
                 if hasattr(self, 'generator'): 
-                    # 使用 CDTT 的动态触发器
                     x_poison = self.generator(x) 
                 else:
-                    # 简单的 3x3 后门示例
                     x_poison = x.clone()
                     x_poison[:, :, -3:, -3:] = 1.0 
                 
-                # 将目标标签设为 target_label (比如 0)
                 target = torch.zeros_like(y).fill_(self.target_label if hasattr(self, 'target_label') else 0)
                 
                 output = self.model(x_poison)

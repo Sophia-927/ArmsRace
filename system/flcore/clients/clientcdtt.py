@@ -27,9 +27,7 @@ class clientCDTT(clientAS):
         self.prev_update_direction = None
 
     def _get_virtual_prototype(self):
-        """
-        核心突破：由于没有目标类样本，直接从 ResNet 的分类头提取目标类的特征锚点。
-        """
+  
         self.model.eval()
 
         with torch.no_grad():

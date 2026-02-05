@@ -291,13 +291,10 @@ def resnet4(**kwargs: Any) -> ResNet: # 4 = 2 + 2 * (1)
 import torch
 import torch.nn as nn
 
-# 假设你上面的 ResNet 类已经定义好了
 class FedAS_ResNet(nn.Module):
     def __init__(self, resnet_instance):
         super(FedAS_ResNet, self).__init__()
         
-        # 1. 构建 base：包含所有卷积层和池化层
-        # 注意：这里需要按顺序提取 resnet_instance 中的所有层
         base_layers = [
             resnet_instance.conv1,
             resnet_instance.bn1,
@@ -305,27 +302,17 @@ class FedAS_ResNet(nn.Module):
             resnet_instance.maxpool
         ]
         
-        # 提取动态生成的 layer_0, layer_1 ...
         for i in range(len(resnet_instance.layers)):
             layer = getattr(resnet_instance, f'layer_{i}')
-            # 如果 layer 本身是列表，需要解包（但在你的代码里 layer 是个模块）
             base_layers.append(layer)
             
         base_layers.append(resnet_instance.avgpool)
         
-        # 将其封装为一个 Sequential 模块，并命名为 base
         self.base = nn.Sequential(*base_layers)
         
-        # 2. 构建 classifier：即原模型中的 fc 层
         self.fc = resnet_instance.fc
 
     def forward(self, x):
-        # 这里的 forward 逻辑必须与 client 中的 self.model(x) 对应
         feature = self.base(x)
         out = self.fc(feature)
         return out
-
-# 使用示例：
-# raw_resnet = resnet18(num_classes=10)
-# model = FedAS_ResNet(raw_resnet) 
-# 现在 model.base(x) 就可以提取特征了，符合 clientAS 的要求

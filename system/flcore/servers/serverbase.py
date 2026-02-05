@@ -373,13 +373,11 @@ class Server(object):
         num_samples = []
         tot_correct = []
         for c in self.clients:
-            # 调用客户端的新方法 test_backdoor
             ct, ns = c.test_backdoor() 
             tot_correct.append(ct*1.0)
             num_samples.append(ns)
 
         ids = [c.id for c in self.clients]
-        # 区分恶意客户端和良性客户端
         groups = ['malicious' if 'CDTT' in c.__class__.__name__ else 'benign' for c in self.clients]
 
         return {'accs': [a / n for a, n in zip(tot_correct, num_samples)], 'ids': ids, 'groups': groups}
