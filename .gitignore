@@ -1,0 +1,6 @@
+dataset/
+*.tar.gz
+*.npz
+*.pt
+*.pth
+__pycache__/
